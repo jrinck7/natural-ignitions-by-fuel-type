@@ -4,7 +4,7 @@
         "dockerfile": "Dockerfile",
         "context": ".",
         "args": {
-            "NORTON_TLS_FIX": "false"
+            "NORTON_TLS_FIX": "${localEnv:NORTON_TLS_FIX:false}"
         }
     },
     "remoteUser": "jovyan",
