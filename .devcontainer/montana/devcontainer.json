@@ -1,0 +1,50 @@
+{
+    // MONTANA (university) variant of ../devcontainer.json. Added 2026-11-14.
+    // Open with:  open-dev Project2 --montana   (or "Reopen in Container" and pick it)
+    // A SEPARATE container from the personal one; it shares the image and the
+    // project files, never Claude data. Keep the rest in step with ../devcontainer.json.
+    "name": "gds-project2-montana",
+    // Paths are relative to THIS file; context ".." is the original's "."
+    // (so its .dockerignore still applies).
+    "build": { "dockerfile": "../Dockerfile", "context": ".." },
+    "remoteUser": "jovyan",
+    "workspaceMount": "source=${localWorkspaceFolder},target=/home/jovyan/work,type=bind",
+    "workspaceFolder": "/home/jovyan/work",
+    "containerEnv": {
+        "CLAUDE_CONFIG_DIR": "/home/jovyan/.claude",
+        "ANTHROPIC_BASE_URL": "https://my.chatmt.ai/bedrock",
+        "ANTHROPIC_MODEL": "us.anthropic.claude-sonnet-4-6",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+    },
+    "remoteEnv": {
+        // Key from CHATMT_API_KEY (Windows user variable, shared into Linux by WSLENV), applied at
+        // each connect, never stored in the container. Not ANTHROPIC_API_KEY: that needs an approval
+        // the Claude panel cannot show. The volume's apiKeyHelper reads this.
+        "CHATMT_API_KEY": "${localEnv:CHATMT_API_KEY}"
+    },
+    // Montana key helper, written at first start: ~/.claude is a volume, which hides anything the image puts there.
+    "postCreateCommand": "[ -f $HOME/.claude/settings.json ] || printf '{\"apiKeyHelper\": \"printenv CHATMT_API_KEY\"}\\n' > $HOME/.claude/settings.json",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-toolsai.jupyter",
+                "anthropic.claude-code"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/opt/conda/envs/gds/bin/python",
+                // Never offer a claude.ai sign-in: a Pro login here would land in the university volume.
+                "claudeCode.disableLoginPrompt": true
+            }
+        }
+    },
+    "mounts": [
+        // University-only Claude storage (owned 1000:100; if ever recreated:
+        // docker exec -u root <container> chown -R 1000:100 /home/jovyan/.claude).
+        "source=claude-config-mt,target=/home/jovyan/.claude,type=volume",
+        // Earthdata login for the notebooks (not Claude data), read-only.
+        "source=${localEnv:HOME}/.netrc,target=/home/jovyan/.netrc,type=bind,readonly",
+        "source=${localEnv:HOME}/Data/Project2,target=${localEnv:HOME}/Data/Project2,type=bind",
+        "source=${localEnv:HOME}/Data/Project2,target=/home/jovyan/data,type=bind"
+    ]
+}

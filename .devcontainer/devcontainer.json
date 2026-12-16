@@ -1,42 +1,12 @@
 {
     "name": "gds-project2",
-    "build": {
-        "dockerfile": "Dockerfile",
-        "context": ".",
-        "args": {
-            "NORTON_TLS_FIX": "${localEnv:NORTON_TLS_FIX:false}"
-        }
-    },
+    "build": { "dockerfile": "Dockerfile", "context": "." },
     "remoteUser": "jovyan",
     "workspaceMount": "source=${localWorkspaceFolder},target=/home/jovyan/work,type=bind",
     "workspaceFolder": "/home/jovyan/work",
     "containerEnv": {
         "CLAUDE_CONFIG_DIR": "/home/jovyan/.claude"
     },
-    "remoteEnv": {
-        "PATH": "${containerEnv:PATH}:/home/jovyan/.local/bin"
-    },
-    "postCreateCommand": "command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash",
-    // Two jobs, every container start.
-    //
-    // 1. Earthdata credentials (see 10-earthdata-netrc.sh).
-    //
-    // 2. Re-assert the Claude Code extension. customizations.vscode.extensions
-    //    below is NOT reliable on this machine: Docker Desktop's embedded DNS
-    //    is sometimes not answering yet when the container is created, so the
-    //    server-side install fails with ENOTFOUND and VS Code relays the
-    //    install to the host instead. That host-mediated leg then dies with
-    //    ECONNRESET on anthropic.claude-code specifically, because its VSIX is
-    //    ~116 MB where the python/jupyter ones are 8-18 MB and squeeze through.
-    //    Worse, Dev Containers writes .installExtensionsMarker BEFORE that
-    //    first attempt and never clears it on failure, so it never retries and
-    //    the container stays permanently without the extension.
-    //    Installing via the server's own CLI avoids the host leg entirely -
-    //    that download is not the one that breaks. The --list-extensions guard
-    //    makes this a fast no-op once the extension is present.
-    //    Do NOT "fix" this with remote.downloadExtensionsLocally: true; that
-    //    forces the host leg that is the actual point of failure.
-    "postStartCommand": "bash /usr/local/bin/before-notebook.d/10-earthdata-netrc.sh; CS=$(ls -1dt $HOME/.vscode-server/bin/*/bin/code-server 2>/dev/null | head -1); if [ -n \"$CS\" ]; then \"$CS\" --list-extensions 2>/dev/null | grep -qix anthropic.claude-code || \"$CS\" --install-extension anthropic.claude-code --force || true; fi",
     "customizations": {
         "vscode": {
             "extensions": [
@@ -44,9 +14,7 @@
                 "ms-toolsai.jupyter",
                 "anthropic.claude-code"
             ],
-            // The host's user settings point python.defaultInterpreterPath at
-            // C:/Users/jrinc/miniconda3/python.exe, which does not exist in this
-            // Linux container. Override it with the conda env earthaccess lives in.
+            // Use the conda env earthaccess lives in.
             "settings": {
                 "python.defaultInterpreterPath": "/opt/conda/envs/gds/bin/python"
             }
@@ -54,6 +22,11 @@
     },
     "mounts": [
         "source=claude-config,target=/home/jovyan/.claude,type=volume",
-        "source=${localEnv:USERPROFILE}/.netrc,target=/run/secrets/netrc,type=bind,readonly"
+        // Earthdata login, read-only, never baked into the image
+        "source=${localEnv:HOME}/.netrc,target=/home/jovyan/.netrc,type=bind,readonly",
+        // Project data: data/<subfolder> are links into ~/Data/Project2, so mount it at the same path,
+        // and at the fixed path /home/jovyan/data
+        "source=${localEnv:HOME}/Data/Project2,target=${localEnv:HOME}/Data/Project2,type=bind",
+        "source=${localEnv:HOME}/Data/Project2,target=/home/jovyan/data,type=bind"
     ]
 }

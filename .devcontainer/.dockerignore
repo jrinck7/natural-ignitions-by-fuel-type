@@ -1,5 +1,3 @@
-# Allowlist: send only what the Dockerfile COPYs. Keeps token.txt, data.zip,
-# and data/ out of the build context.
+# The Dockerfile copies nothing, so send an empty build context
+# (keeps token.txt, data.zip and data/ out of it).
 *
-!10-earthdata-netrc.sh
-!norton-root-ca.crt

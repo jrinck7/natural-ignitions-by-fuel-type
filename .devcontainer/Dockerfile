@@ -10,47 +10,7 @@
 #   docker build -t gds-base:latest ./gds-base
 FROM gds-base:latest
 
-# --- Norton TLS interception workaround (optional, OFF by default) ---
-# Only needed on a machine running Norton Web/Mail Shield, which MITM-
-# intercepts TLS: it re-signs https connections with its own root, so
-# pypi.org (and any other https host) presents a Norton-issued cert inside
-# the container. Without this, that machine's pip/earthaccess calls fail with:
-#   SSLError: certificate verify failed: unable to get local issuer certificate
-#
-# Teammates without Norton do not need this - leave NORTON_TLS_FIX unset and
-# the block below is a no-op. See README.md for how to enable it.
-#
-# This trusts an interception root, so a build with this enabled must never
-# be pushed to a shared registry.
-ARG NORTON_TLS_FIX=false
-USER root
-# The bracket glob makes this COPY a no-op when the file isn't present, so
-# builds without a local norton-root-ca.crt (i.e. everyone but its owner)
-# still succeed. norton-root-ca.crt is gitignored - it is never committed.
-COPY norton-root-ca.cr[t] /usr/local/share/ca-certificates/norton-root-ca.crt
-# The sed and the leading newline are both load-bearing. The cert is exported
-# from the Windows store, so it arrives CRLF, and appending it unnormalised
-# glues "-----END CERTIFICATE-----" onto the bundle's last line and silently
-# invalidates the whole append - pip then still fails with the same error.
-# Norton's root is added to BOTH trust stores, which fixes two separate things:
-#   - /usr/local/share/ca-certificates -> the system store, used by apt/curl
-#   - certifi's cacert.pem             -> what pip AND earthaccess actually use
-# conda's ssl_verify and /etc/pip.conf are also pointed at the system store so
-# `conda install` and `pip install` keep working after the build.
-# The certifi half matters at RUNTIME, not just build time: earthaccess pulls
-# granules over https from NASA Earthdata, and it would hit the same error.
-RUN if [ "$NORTON_TLS_FIX" = "true" ]; then \
-        sed -i 's/\r$//' /usr/local/share/ca-certificates/norton-root-ca.crt && \
-        update-ca-certificates && \
-        CERTIFI="$(/opt/conda/envs/gds/bin/python -c 'import certifi; print(certifi.where())')" && \
-        printf '\n' >> "$CERTIFI" && \
-        cat /usr/local/share/ca-certificates/norton-root-ca.crt >> "$CERTIFI" && \
-        /opt/conda/bin/conda config --system --set ssl_verify /etc/ssl/certs/ca-certificates.crt && \
-        printf '[global]\ncert = /etc/ssl/certs/ca-certificates.crt\n' > /etc/pip.conf; \
-    fi
-# Point runtime tools at the system bundle too, so `pip install` and Python
-# HTTP clients inside a running container trust the same roots. Harmless when
-# the Norton fix is off: the bundle is then just the stock system CAs.
+# Python HTTP clients use the system certificate bundle.
 ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
@@ -84,12 +44,7 @@ RUN /opt/conda/envs/gds/bin/python -m pip install --no-cache-dir \
         earthaccess \
         jupytext
 
-# Lets Start-Project2 supply Earthdata credentials from the host without baking
-# them into the image (see the script for why it is a copy, not a direct mount).
 USER root
-COPY 10-earthdata-netrc.sh /usr/local/bin/before-notebook.d/10-earthdata-netrc.sh
-RUN sed -i 's/\r$//' /usr/local/bin/before-notebook.d/10-earthdata-netrc.sh && \
-    chmod 0755 /usr/local/bin/before-notebook.d/10-earthdata-netrc.sh
 
 # Pre-create the Claude Code config dir so a fresh named volume mounted here
 # inherits jovyan ownership instead of root.
@@ -98,3 +53,7 @@ RUN mkdir -p /home/jovyan/.claude && chown jovyan:users /home/jovyan/.claude
 USER jovyan
 
 EXPOSE 8888
+
+# Claude Code: native installer, baked into the image (same block in every image)
+RUN curl -fsSL https://claude.ai/install.sh | bash
+ENV PATH=/home/jovyan/.local/bin:$PATH
