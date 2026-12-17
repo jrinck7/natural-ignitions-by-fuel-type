@@ -33,11 +33,8 @@ USER jovyan
 # >=1.24 floor and numba's <1.25 ceiling, 1.24.x is the only window that
 # satisfies both; it resolves to 1.24.4.
 #
-# --cert is required, not belt-and-braces: pip does NOT use the environment's
-# certifi, it uses its own vendored copy at pip/_vendor/certifi/cacert.pem.
-# Patching the env certifi above fixes earthaccess at runtime but leaves pip
-# itself still failing, so pip is pointed at the system bundle that
-# update-ca-certificates just refreshed.
+# --cert points pip at the system certificate bundle (left over from the Norton
+# setup; harmless now). pip uses its own vendored certifi otherwise.
 RUN /opt/conda/envs/gds/bin/python -m pip install --no-cache-dir \
         --cert /etc/ssl/certs/ca-certificates.crt \
         "numpy>=1.24,<1.25" \
