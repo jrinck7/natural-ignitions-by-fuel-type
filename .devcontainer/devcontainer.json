@@ -22,6 +22,9 @@
     },
     "mounts": [
         "source=claude-config,target=/home/jovyan/.claude,type=volume",
+        // This account's CLAUDE.md and skills from Ubuntu, read-only (one copy to maintain)
+        "source=${localEnv:HOME}/.claude/CLAUDE.md,target=/home/jovyan/.claude/CLAUDE.md,type=bind,readonly",
+        "source=${localEnv:HOME}/.claude/skills,target=/home/jovyan/.claude/skills,type=bind,readonly",
         // Earthdata login, read-only, never baked into the image
         "source=${localEnv:HOME}/.netrc,target=/home/jovyan/.netrc,type=bind,readonly",
         // Project data: data/<subfolder> are links into ~/Data/Project2, so mount it at the same path,

@@ -42,6 +42,9 @@
         // University-only Claude storage (owned 1000:100; if ever recreated:
         // docker exec -u root <container> chown -R 1000:100 /home/jovyan/.claude).
         "source=claude-config-mt,target=/home/jovyan/.claude,type=volume",
+        // This account's CLAUDE.md and skills from Ubuntu, read-only (one copy to maintain)
+        "source=${localEnv:HOME}/.claude-mt/CLAUDE.md,target=/home/jovyan/.claude/CLAUDE.md,type=bind,readonly",
+        "source=${localEnv:HOME}/.claude-mt/skills,target=/home/jovyan/.claude/skills,type=bind,readonly",
         // Earthdata login for the notebooks (not Claude data), read-only.
         "source=${localEnv:HOME}/.netrc,target=/home/jovyan/.netrc,type=bind,readonly",
         "source=${localEnv:HOME}/Data/Project2,target=${localEnv:HOME}/Data/Project2,type=bind",
