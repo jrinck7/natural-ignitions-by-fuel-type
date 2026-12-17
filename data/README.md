@@ -19,9 +19,8 @@ siblings or the map will open with broken layers.
 | `glmmth/GLMc_th_2019.nc`, `GLMc_th_2020.nc` | Combined Geostationary Lightning Mapper (GLM) Hourly Thunder Hour Data Product, NASA GHRC DAAC (collection `C3894650367`). | https://search.earthdata.nasa.gov/search/granules/collection-details?p=C3894650367-GHRC_DAAC | 1.2 GB |
 | `ecoregions/us_eco_l3_state_boundaries.shp` | Level III Ecoregions of the Conterminous United States, EPA. 85 Level III regions. | https://www.epa.gov/eco-research/level-iii-and-iv-ecoregions-continental-united-states | 47 MB |
 
-Earthdata downloads need credentials. The container sets them up via
-`gds-project2/10-earthdata-netrc.sh` (writes `~/.netrc`); see that script before
-fetching GLM data.
+Earthdata downloads need credentials. The container mounts Ubuntu `~/.netrc`
+read-only; set the login there before fetching GLM data.
 
 The 6th Edition of FPA-FOD (1992–2020,
 https://www.fs.usda.gov/rds/archive/catalog/RDS-2013-0009.6) was used earlier in
